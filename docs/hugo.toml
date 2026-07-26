@@ -1,0 +1,30 @@
+baseURL = "https://websub.jazzmoon.ca/"
+locale = "en-US"
+title = "WebSub"
+theme = "hugo-book"
+
+# docs/ is both this Hugo project's root and the plain markdown documentation
+# read directly on GitHub. The mount below picks up only the top-level *.md
+# files as content, which is what keeps the theme's own submodule (its
+# archetypes look like content but are Hugo template syntax, not real front
+# matter) out of the page tree without needing to exclude it explicitly.
+[module]
+  [[module.mounts]]
+    source = "."
+    target = "content"
+    files = ['*.md']
+
+[params]
+  # Fixed rather than "auto": the mermaid diagrams are styled to match one
+  # background (see assets/mermaid.json), so a light/dark toggle would leave
+  # them unreadable in whichever mode that override doesn't match.
+  BookTheme = "light"
+  BookSection = "*"
+  BookRepo = "https://github.com/Jazzmoon/websub"
+  BookEditLink = "{{ .Site.Params.BookRepo }}/edit/main/docs/{{ .Path }}"
+  BookSearch = true
+  BookComments = false
+  # Lets the *.md files keep plain relative links like ./architecture.md,
+  # which is what makes them render correctly on GitHub too, instead of
+  # requiring Hugo's {{< relref >}} shortcode.
+  BookPortableLinks = "warning"

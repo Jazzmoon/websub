@@ -1,0 +1,8 @@
+# The only Dockerfile in this repo builds docs/. These are the Go modules
+# it has no reason to see, kept out of the build context so it stays fast.
+.git
+core
+adapter
+storage
+websubtest
+examples
