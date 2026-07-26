@@ -18,8 +18,8 @@ go get github.com/Jazzmoon/websub
   library. Routers and storage backends are separate modules, so you pull in
   only what you use.
 - **Every HTTP type is an `http.Handler`.** It mounts on `net/http`, chi, and
-  gorilla/mux with no glue at all. Framework adapters for gin, echo, and
-  fiber are separate modules, released on their own schedule.
+  gorilla/mux with no glue at all. Adapters for gin, echo, and fiber are
+  separate modules for the frameworks that need one.
 - **Both specs, one API.** WebSub by default, PubSubHubbub 0.4 behind
   `WithMode`. The differences live in one file rather than two code paths.
 - **Documented.** Every exported symbol has a doc comment, with the spec
@@ -123,11 +123,14 @@ delivery.
 | `net/http` | Nothing. `mux.Handle("/websub/", sub)` |
 | chi | Nothing. `r.Handle("/websub/*", sub)` |
 | gorilla/mux | Nothing. `r.PathPrefix("/websub/").Handler(sub)` |
+| [gin](https://github.com/gin-gonic/gin) | `go get github.com/Jazzmoon/websub/adapter/gin`, then `r.Any("/websub/*callback", websubgin.Handler(sub))` |
+| [echo](https://echo.labstack.com) | `go get github.com/Jazzmoon/websub/adapter/echo`, then `e.Any("/websub/*", websubecho.Handler(sub))` |
+| [fiber](https://gofiber.io) | `go get github.com/Jazzmoon/websub/adapter/fiber`, then `app.All("/websub/*", websubfiber.Handler(sub))` |
 
 chi and gorilla/mux accept `http.Handler` natively, so there is no adapter
-package to install and none will be published for them. Adapters for gin,
-echo, and fiber are on the way as separate modules, each replaying the full
-conformance suite below through its own wrapper.
+package to install for them. gin, echo, and fiber each get a thin wrapper
+module, and each replays the full conformance suite below through its own
+wrapper rather than trusting the translation by inspection.
 
 ## Storage
 
@@ -139,16 +142,31 @@ anything that has to survive a restart:
 hub, err := websub.NewHub("https://example.com/hub", websub.WithStore(store))
 ```
 
-Durable backends (redis, postgres, sqlite) are separate modules, on the way,
-each validated against a shared conformance suite so switching is a one line
-change.
+Durable backends are separate modules, each validated against the same
+`storage/storetest` conformance suite so switching between them is a one
+line change:
+
+| Backend | Module | Fits |
+| --- | --- | --- |
+| memory | built in | development, tests, a hub that can afford to lose state on restart |
+| [redis](https://redis.io) | `github.com/Jazzmoon/websub/storage/redis` | several hub instances behind a load balancer, state worth keeping but not a relational history |
+| [postgres](https://www.postgresql.org) | `github.com/Jazzmoon/websub/storage/postgres` | a hub that has to survive a restart and take concurrent writes |
+| [sqlite](https://www.sqlite.org) | `github.com/Jazzmoon/websub/storage/sqlite` | single binary deployments, no C toolchain required |
+
+```go
+store, err := websubredis.Open(ctx, "redis://localhost:6379/0")
+// or: websubpostgres.Open(ctx, os.Getenv("DATABASE_URL"))
+// or: websubsqlite.Open(ctx, "file:websub.db")
+
+hub, err := websub.NewHub("https://example.com/hub", websub.WithStore(store))
+```
 
 ## Spec conformance
 
 Every box below is a case in `tests/conformance`, run against both
 WebSub and PubSubHubbub 0.4. It is written to be replayed through a wrapped
-handler too, which is how the framework adapters will be held to the same
-standard once they ship.
+handler too, which is how the gin, echo, and fiber adapters are held to the
+same standard rather than trusted by inspection.
 
 ### Subscriber cases
 
@@ -198,11 +216,42 @@ standard once they ship.
 - [x] Expired subscriptions are neither delivered to nor kept
 - [x] Both accepted publishing methods
 
+## Testing your own code
+
+`websubtest` runs a real in-process hub and publisher, so code that
+subscribes to or publishes topics can be tested against the actual protocol
+instead of a mock:
+
+```go
+func TestMySubscriber(t *testing.T) {
+ hub := websubtest.NewHub(t)
+ topic := websubtest.NewPublisher(t, hub, "application/atom+xml", "<feed/>")
+
+ sub, err := websub.NewSubscriber(callbackURL)
+ // ... mount sub, then:
+ active, err := sub.Subscribe(ctx, topic.URL())
+
+ topic.SetContent("application/atom+xml", "<feed>updated</feed>")
+ hub.Publish(t, topic.URL())
+}
+```
+
+```sh
+go get github.com/Jazzmoon/websub/websubtest
+```
+
+## Examples
+
+Runnable programs for every role and router are in [examples](./examples),
+each a self-contained `main.go`.
+
 ## Documentation
 
-API reference is on [pkg.go.dev](https://pkg.go.dev/github.com/Jazzmoon/websub).
-Every exported symbol has a doc comment, with the spec section linked
-wherever the behavior is not obvious.
+Guides and design notes are at
+[websub.jazzmoon.ca](https://websub.jazzmoon.ca). API reference is on
+[pkg.go.dev](https://pkg.go.dev/github.com/Jazzmoon/websub). Every exported
+symbol has a doc comment, with the spec section linked wherever the behavior
+is not obvious.
 
 ## Contributing
 
