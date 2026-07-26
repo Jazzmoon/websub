@@ -1,0 +1,54 @@
+name: Feature request
+description: Propose new functionality, such as a new adapter, storage backend, or core capability.
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Core stays dependency free by design. New router adapters and
+        storage backends are welcome as new modules. Changes to core's
+        public API get more scrutiny, since they affect every downstream
+        consumer, and several of them were deliberate. See
+        [docs/design.md](../../docs/design.md) before proposing one.
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: What kind of feature is this?
+      options:
+        - New framework adapter (router or web framework)
+        - New storage backend
+        - Core API addition
+        - Core behavior change
+        - Documentation or examples
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: What are you trying to do that is not currently possible, or is awkward?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed approach
+      description: |
+        If you have one, a sketch of the interface or API is more useful than prose.
+        For a new adapter, note whether the framework is net/http compatible
+        natively (no adapter code needed) or requires a bridge, as fiber does
+        through fasthttp.
+      render: go
+    validations:
+      required: false
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false

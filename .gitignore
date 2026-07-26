@@ -1,0 +1,18 @@
+# Per developer workspace state. go.work itself is checked in so the
+# multi-module layout works on a fresh clone without replace directives.
+go.work.sum
+
+# Test and build output. Fuzz corpus entries under tests/testdata are
+# deliberately not ignored: an entry that reproduces a failure belongs in
+# the repo.
+*.test
+*.out
+coverage.*
+
+# Hugo's own cache and build output for docs/. The theme under docs/themes
+# is a git submodule, tracked as a gitlink rather than through these.
+docs/public/
+docs/resources/
+docs/.hugo_build.lock
+
+.DS_Store

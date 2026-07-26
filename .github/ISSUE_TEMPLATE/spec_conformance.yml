@@ -1,0 +1,47 @@
+name: Spec conformance gap
+description: The library does not match the WebSub or PubSubHubbub 0.4 spec text somewhere.
+labels: ["conformance", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Conformance issues get priority. Matching the spec exactly is this
+        project's main selling point over the alternatives in this space.
+
+  - type: dropdown
+    id: spec
+    attributes:
+      label: Which spec?
+      options:
+        - WebSub (W3C)
+        - PubSubHubbub 0.4
+        - Both
+    validations:
+      required: true
+
+  - type: input
+    id: spec-section
+    attributes:
+      label: Spec section
+      description: Link to the relevant section, for example https://www.w3.org/TR/websub/#authenticated-content-distribution
+    validations:
+      required: true
+
+  - type: textarea
+    id: gap
+    attributes:
+      label: What does the spec say, and what does the code do?
+    validations:
+      required: true
+
+  - type: dropdown
+    id: conformance-class
+    attributes:
+      label: Conformance class affected
+      options:
+        - Subscriber
+        - Publisher
+        - Hub
+        - Discovery (shared)
+    validations:
+      required: true
