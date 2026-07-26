@@ -1,9 +1,9 @@
 <!--
 Thanks for the PR. Two things that speed up review a lot:
-- Keep core/ dependency free. New framework or storage support belongs in
-  adapter/* or storage/* as its own module.
+- Keep the root module dependency free. New framework or storage support
+  belongs in adapter/* or storage/* as its own module.
 - If you touched anything HTTP facing (Subscriber, Publisher, Hub), the
-  core/tests cases should still pass.
+  tests cases should still pass.
 -->
 
 ## What does this change?

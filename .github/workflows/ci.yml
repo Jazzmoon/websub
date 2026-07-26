@@ -1,0 +1,142 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths: &go-paths
+      - "**/*.go"
+      - "**/go.mod"
+      - "**/go.sum"
+      - "go.work"
+      - ".github/workflows/ci.yml"
+  pull_request:
+    paths: *go-paths
+
+permissions:
+  contents: read
+
+jobs:
+  # The module list comes from go.work, so a new adapter or storage backend
+  # is covered by CI as soon as it is added to the workspace. Modules split
+  # into two groups: portable ones run on every OS, and the ones needing a
+  # real database run only where Docker is available.
+  modules:
+    runs-on: ubuntu-latest
+    outputs:
+      dirs: ${{ steps.list.outputs.dirs }}
+      portable: ${{ steps.list.outputs.portable }}
+      docker: ${{ steps.list.outputs.docker }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.work
+      - id: list
+        run: |
+          all=$(go work edit -json | jq -c '[.Use[].DiskPath]')
+          docker=$(echo "$all" | jq -c '[.[] | select(. == "./storage/redis" or . == "./storage/postgres")]')
+          portable=$(echo "$all" | jq -c '[.[] | select(. != "./storage/redis" and . != "./storage/postgres")]')
+          echo "dirs=$all" >> "$GITHUB_OUTPUT"
+          echo "docker=$docker" >> "$GITHUB_OUTPUT"
+          echo "portable=$portable" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: modules
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        dir: ${{ fromJSON(needs.modules.outputs.portable) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.work
+      - run: go build ./...
+      - run: go test ./... -race -shuffle=on -timeout 20m -coverprofile=coverage.out -coverpkg=./...
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.os }}-${{ hashFiles(format('{0}/go.mod', matrix.dir)) }}
+          path: ${{ matrix.dir }}/coverage.out
+          if-no-files-found: ignore
+
+  # storage/redis and storage/postgres test against a real server started
+  # with testcontainers, which needs Docker. GitHub's ubuntu-latest runners
+  # have it preinstalled; windows-latest and macos-latest do not reliably, so
+  # this is its own job rather than a matrix entry that would silently skip.
+  test-storage:
+    needs: modules
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: ${{ fromJSON(needs.modules.outputs.docker) }}
+    env:
+      # Makes the tests fail loudly if Docker is ever unavailable here,
+      # instead of skipping and reporting green.
+      CI: "true"
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.work
+      - run: go build ./...
+      - run: go test ./... -race -shuffle=on -timeout 20m -coverprofile=coverage.out -coverpkg=./...
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.dir }}
+          path: ${{ matrix.dir }}/coverage.out
+          if-no-files-found: ignore
+
+  # vet, gofmt, and go.mod tidiness need no database, so this covers every
+  # module including the storage backends, on the one runner it needs.
+  vet:
+    needs: modules
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: ${{ fromJSON(needs.modules.outputs.dirs) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.work
+      - run: go vet ./...
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "these files need gofmt:"
+            echo "$unformatted"
+            exit 1
+          fi
+      - name: go.mod is tidy
+        run: |
+          cp go.mod go.mod.before
+          go mod tidy
+          if ! diff -q go.mod go.mod.before > /dev/null; then
+            echo "go.mod is not tidy; run go mod tidy"
+            diff go.mod.before go.mod || true
+            exit 1
+          fi
+
+  # Short fuzz run on every PR. Signature verification is the one place a
+  # parsing bug turns into a forged notification being accepted.
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.work
+      - run: go test ./tests -run '^$' -fuzz FuzzVerify -fuzztime 60s

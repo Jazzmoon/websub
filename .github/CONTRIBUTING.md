@@ -4,7 +4,7 @@ Thanks for considering contributing. This project implements a real protocol
 spec (WebSub and PubSubHubbub 0.4), so correctness and clarity matter more
 than cleverness.
 
-Before changing anything structural, read [docs/design.md](./docs/design.md).
+Before changing anything structural, read [docs/design.md](../docs/design.md).
 It records the decisions that could reasonably have gone the other way, and
 why they went this way. If you are about to propose changing one, that is
 the argument you are arguing against, and it may well be wrong.
@@ -14,9 +14,9 @@ the argument you are arguing against, and it may well be wrong.
 This is a multi-module repo tied together with `go.work`:
 
 ```
-core/            github.com/Jazzmoon/websub                  the protocol implementation, no third party deps
-core/tests/                                                  black box test suite for core
-core/tests/conformance/                                      the spec suite, importable by adapters and third parties
+(repo root)      github.com/Jazzmoon/websub                  the protocol implementation, no third party deps
+tests/                                                       black box test suite for the root module
+tests/conformance/                                           the spec suite, importable by adapters and third parties
 adapter/gin      github.com/Jazzmoon/websub/adapter/gin
 adapter/echo     github.com/Jazzmoon/websub/adapter/echo
 adapter/fiber    github.com/Jazzmoon/websub/adapter/fiber
@@ -28,13 +28,19 @@ websubtest/      github.com/Jazzmoon/websub/websubtest        in-process fake hu
 examples/                                                    runnable programs, one per role and per router
 ```
 
+The protocol implementation sits at the repo root rather than in its own
+subdirectory, because `go.mod` has to physically live wherever its declared
+module path implies, and `github.com/Jazzmoon/websub` is the bare repo
+path. Every other module here is the more familiar shape, where the
+subdirectory name matches the path suffix.
+
 chi and gorilla/mux do not get adapter modules. Both accept `http.Handler`
 natively, so there is nothing to wrap; see `examples/chi` and
 `examples/gorilla`.
 
-**The one rule that matters most:** `core/` never imports a third party
-module. If your change needs one, it belongs in `adapter/*` or `storage/*`
-as its own module.
+**The one rule that matters most:** the root module never imports a third
+party dependency. If your change needs one, it belongs in `adapter/*` or
+`storage/*` as its own module.
 
 ## Getting set up
 
@@ -45,20 +51,19 @@ toolchain is fetched for you.
 git clone --recurse-submodules https://github.com/Jazzmoon/websub
 cd websub
 go work sync
-go test ./core/... -race
+go test ./... -race
 ```
 
-`go.work` is what makes an edit to `core/` show up immediately when you run
-tests in `adapter/gin`.
+`go.work` is what makes an edit at the repo root show up immediately when
+you run tests in `adapter/gin`.
 
-Three things about the layout that will otherwise bite you:
+A few things about the layout that will otherwise bite you:
 
-- The repo root is not itself a module, so `go test ./...` from the root
-  does not work. Name a module (`go test ./core/...`) or run from inside it.
-- Every module depending on `core` has a `replace` pointing at `../core`,
-  because `core` has not been tagged yet and a requirement on an untagged
-  version breaks the module graph. Leave them alone; see
-  [docs/releasing.md](./docs/releasing.md).
+- `go.work` is detected by any Go command run inside this repo, even for a
+  module that isn't listed in its `use` directive. If you're working on a
+  module not currently in `go.work` and see confusing "module found but
+  does not contain package" errors, that's why; add the module to
+  `go.work`'s `use` list or run with `GOWORK=off`.
 - `docs/themes/hugo-book` is a git submodule, not part of the regular clone.
   If you cloned without `--recurse-submodules` and `docs/themes/hugo-book`
   is empty, run:
@@ -69,7 +74,7 @@ Three things about the layout that will otherwise bite you:
 
 ## Tests
 
-Tests live in a separate package per module, `core/tests` for core, and
+Tests live in a separate package per module, `tests` for the root one, and
 exercise the exported API only. That is deliberate: it is the same surface
 the adapters wrap, so a case written once can be replayed through an adapter
 unchanged. It also means a test that needs an unexported detail is usually
@@ -90,7 +95,7 @@ go test ./tests -run '^$' -fuzz FuzzVerify -fuzztime 60s
 ```
 
 If it finds a failure, commit the corpus entry it writes under
-`core/tests/testdata/fuzz/`.
+`tests/testdata/fuzz/`.
 
 ## Before opening a PR
 

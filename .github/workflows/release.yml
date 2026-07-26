@@ -1,0 +1,77 @@
+name: Release
+
+# Every module in this repo tags independently: core as bare vX.Y.Z, every
+# other module as <module path>/vX.Y.Z (adapter/gin/v1.0.0, and so on). This
+# fires on any tag push and figures out which module it belongs to, then
+# turns that module's own CHANGELOG.md section for that version into a
+# GitHub Release. There is no other mechanism for creating one; a tag with
+# no matching changelog section fails the job rather than publishing
+# something empty or wrong.
+on:
+  push:
+    tags:
+      - "**"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Identify module and changelog
+        id: info
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+
+          if [[ "$tag" =~ ^(.+)/(v[0-9].*)$ ]]; then
+            module="${BASH_REMATCH[1]}"
+            version="${BASH_REMATCH[2]}"
+          else
+            module=""
+            version="$tag"
+          fi
+
+          if [ -z "$module" ]; then
+            changelog="CHANGELOG.md"
+            title="core $version"
+          else
+            changelog="$module/CHANGELOG.md"
+            title="$module $version"
+          fi
+
+          if [ ! -f "$changelog" ]; then
+            echo "::error::no changelog at $changelog for tag $tag" >&2
+            exit 1
+          fi
+
+          echo "changelog=$changelog" >> "$GITHUB_OUTPUT"
+          echo "title=$title" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Extract release notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          awk -v ver="## ${{ steps.info.outputs.version }}" '
+            $0 == ver { found=1; next }
+            found && /^## / { exit }
+            found { print }
+          ' "${{ steps.info.outputs.changelog }}" > /tmp/release-notes.md
+
+          if [ ! -s /tmp/release-notes.md ]; then
+            echo "::error::no '## ${{ steps.info.outputs.version }}' section found in ${{ steps.info.outputs.changelog }}" >&2
+            exit 1
+          fi
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            --title "${{ steps.info.outputs.title }}" \
+            --notes-file /tmp/release-notes.md
