@@ -4,4 +4,13 @@ toolchain go1.26.5
 
 use (
 	.
+	./adapter/echo
+	./adapter/fiber
+	./adapter/gin
+	./examples
+	./storage/postgres
+	./storage/redis
+	./storage/sqlite
+	./storage/storetest
+	./websubtest
 )
