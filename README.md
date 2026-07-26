@@ -245,6 +245,25 @@ go get github.com/Jazzmoon/websub/websubtest
 Runnable programs for every role and router are in [examples](./examples),
 each a self-contained `main.go`.
 
+## Packages
+
+Every module below is tagged and versioned independently of `core`.
+
+| Module | Docs |
+| --- | --- |
+| `github.com/Jazzmoon/websub` (core) | [pkg.go.dev](https://pkg.go.dev/github.com/Jazzmoon/websub) |
+| `github.com/Jazzmoon/websub/adapter/gin` | [pkg.go.dev](https://pkg.go.dev/github.com/Jazzmoon/websub/adapter/gin) |
+| `github.com/Jazzmoon/websub/adapter/echo` | [pkg.go.dev](https://pkg.go.dev/github.com/Jazzmoon/websub/adapter/echo) |
+| `github.com/Jazzmoon/websub/adapter/fiber` | [pkg.go.dev](https://pkg.go.dev/github.com/Jazzmoon/websub/adapter/fiber) |
+| `github.com/Jazzmoon/websub/storage/redis` | [pkg.go.dev](https://pkg.go.dev/github.com/Jazzmoon/websub/storage/redis) |
+| `github.com/Jazzmoon/websub/storage/postgres` | [pkg.go.dev](https://pkg.go.dev/github.com/Jazzmoon/websub/storage/postgres) |
+| `github.com/Jazzmoon/websub/storage/sqlite` | [pkg.go.dev](https://pkg.go.dev/github.com/Jazzmoon/websub/storage/sqlite) |
+| `github.com/Jazzmoon/websub/storage/storetest` | [pkg.go.dev](https://pkg.go.dev/github.com/Jazzmoon/websub/storage/storetest) |
+| `github.com/Jazzmoon/websub/websubtest` | [pkg.go.dev](https://pkg.go.dev/github.com/Jazzmoon/websub/websubtest) |
+
+See [releasing.md](./docs/releasing.md) for how tags and changelogs work
+across the modules.
+
 ## Documentation
 
 Guides and design notes are at

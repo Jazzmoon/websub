@@ -9,6 +9,17 @@ Each other module in this repository (`adapter/*`, `storage/*`,
 `websubtest`) is tagged and released independently, and keeps its own
 changelog once it ships.
 
+## v1.0.2
+
+Documentation only; nothing in the module itself changed.
+
+### Documentation
+
+- README describes the adapters and storage backends that have since
+  shipped, with real install and usage snippets in place of the earlier
+  "on the way" placeholders.
+- Added a Packages section linking every module's own pkg.go.dev page.
+
 ## v1.0.1
 
 First release. Subscriber, publisher, and hub, all in one dependency-free
