@@ -89,9 +89,18 @@ jobs:
           go-version-file: go.work
       - run: go build ./...
       - run: go test ./... -race -shuffle=on -timeout 20m -coverprofile=coverage.out -coverpkg=./...
+      - id: artifact
+        # Artifact names can't contain "/", but matrix.dir (e.g.
+        # ./storage/postgres) does; GitHub Actions expressions have no
+        # string-replace function, so this does it in the shell instead.
+        shell: bash
+        run: |
+          dir="${{ matrix.dir }}"
+          clean="${dir#./}"
+          echo "name=coverage-${clean//\//-}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: coverage-${{ matrix.dir }}
+          name: ${{ steps.artifact.outputs.name }}
           path: ${{ matrix.dir }}/coverage.out
           if-no-files-found: ignore
 
