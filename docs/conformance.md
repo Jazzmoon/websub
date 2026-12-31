@@ -89,6 +89,66 @@ fail with the exact byte, header, or status that went missing.
 See the [conformance checklist](../README.md#spec-conformance) in the README
 for the current list, which is kept in step with the cases.
 
+## websub.rocks results
+
+Run against [websub.rocks](https://websub.rocks) on 31 December 2026, using the
+`v1.1.0` code before release and [examples/websubrocks](../examples/websubrocks).
+The site covers WebSub only, not PubSubHubbub 0.4.
+
+| Role | Result |
+| --- | --- |
+| Publisher | passed |
+| Hub | 7 of 7 |
+| Subscriber | 13 of 14 |
+
+### Hub
+
+| Test | What it checks | Result |
+| --- | --- | --- |
+| 100 | Subscription and delivery | pass |
+| 101 | Signs content when a secret is given | pass |
+| 102 | Ignores unknown parameters | pass |
+| 103 | Re-subscribing does not duplicate | pass |
+| 104 | Unsubscribe | pass |
+| 105 | Plain text topic | pass |
+| 106 | JSON topic | pass |
+
+### Subscriber
+
+| Test | What it checks | Result |
+| --- | --- | --- |
+| 100 | Discovery from HTTP headers | pass |
+| 101 | Discovery from HTML | pass |
+| 102 | Discovery from Atom | pass |
+| 103 | Discovery from RSS | pass |
+| 104 | Headers win over the document | pass |
+| 200 | Different `rel=self` URL | pass |
+| 201 | Topic with a 302 redirect | pass |
+| 202 | Topic with a 301 redirect | pass |
+| 203 | Hub with a 307 redirect | pass |
+| 204 | Hub with a 308 redirect | pass |
+| 205 | Refuses verification for the wrong topic | pass |
+| 300 | Acknowledges a delivery | pass |
+| 301 | Discards a bad signature | pass |
+| 302 | Discards a missing signature | **fail** |
+
+### Why 302 fails
+
+The test sends unsigned content to a subscriber that set a secret, and fails
+any 2xx answer. This library answers 204 and discards it, so it never reaches
+`OnNotify`.
+
+The [spec](https://www.w3.org/TR/websub/#signature-validation) lets a
+subscriber acknowledge a wrong signature with a 2xx, and does not say how to
+answer a missing one. We treat the two the same, so a hub is not pushed into
+retrying or dropping the subscription. See
+[design decisions](./design.md#bad-signatures-are-dropped-not-rejected).
+
+### Running them again
+
+Expose the example over public `https` and follow the comment at the top of
+[its source](../examples/websubrocks/main.go).
+
 ## Adding a case
 
 1. Write the case function in `subscriber_cases.go`, `publisher_cases.go`,
