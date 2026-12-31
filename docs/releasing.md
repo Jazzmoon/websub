@@ -64,10 +64,14 @@ consistent build list across all of them.
 Semantic versioning, starting from v1.0.0. The public API is frozen as of
 that tag; the CHANGELOG says when something changes.
 
+A backward compatible addition to the exported API of `core`, such as a new
+function, option, or method on a concrete type, is a minor release.
+
 Two things need a major version bump:
 
-- Any change to the exported API of `core`, including adding a method to
-  `SubscriptionStore`, which breaks every third party backend.
+- Any change to the exported API of `core` that can break a caller or an
+  implementer, including adding a method to `SubscriptionStore`, which breaks
+  every third party backend.
 - Any change to behavior a caller could reasonably have depended on, even
   where the signature is unchanged.
 
