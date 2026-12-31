@@ -9,6 +9,15 @@ Each other module in this repository (`adapter/*`, `storage/*`,
 `websubtest`) is tagged and released independently, and keeps its own
 changelog once it ships.
 
+## v1.0.3
+
+No API or behaviour changes.
+
+### Security
+
+- Suggested toolchain raised from `go1.26.5` to `go1.26.12`, which carries
+  Go standard library security fixes.
+
 ## v1.0.2
 
 Documentation only; nothing in the module itself changed.
