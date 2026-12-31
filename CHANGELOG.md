@@ -9,6 +9,31 @@ Each other module in this repository (`adapter/*`, `storage/*`,
 `websubtest`) is tagged and released independently, and keeps its own
 changelog once it ships.
 
+## v1.1.0
+
+Subscriber persistence.
+
+### Added
+
+- `WithStore` works on `NewSubscriber`, so subscriptions survive a restart,
+  including ones that expired in the meantime.
+- `WithRateLimit` caps requests per second to each hub.
+
+### Changed
+
+- A renewal the hub never verifies is now retried.
+- `WithStore` returns both a `HubOption` and a `SubscriberOption`. Calling it
+  is unchanged; code that stores the function in a variable typed to return
+  `HubOption` needs that type updated.
+- Minor releases may now add to the API.
+
+### Fixed
+
+- A hub's denial now ends an active subscription. It used to be ignored.
+- A failed `Unsubscribe` no longer stops renewal.
+- A subscription whose renewals are all refused now expires. It used to stay
+  `active`.
+
 ## v1.0.3
 
 No API or behaviour changes.

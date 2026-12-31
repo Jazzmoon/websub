@@ -42,6 +42,8 @@ type subscriberConfig struct {
 	maxBodySize int64
 	autoRenew   bool
 	renewAt     float64
+	store       SubscriptionStore
+	rateLimit   float64
 	now         func() time.Time
 }
 
@@ -164,14 +166,48 @@ type renewAtOption float64
 
 func (o renewAtOption) applySubscriber(c *subscriberConfig) { c.renewAt = float64(o) }
 
-// WithStore sets where a hub keeps subscription state. The default is
-// [NewMemoryStore], which loses everything on restart. Use a backend from
-// storage/* for anything that outlives a process.
-func WithStore(s SubscriptionStore) HubOption { return storeOption{s} }
+// WithRateLimit caps how many subscribe, renew, and unsubscribe requests a
+// subscriber sends each hub per second. Requests over the cap wait their turn,
+// so [Subscriber.Subscribe] can block for as long as its context allows. The
+// default, zero, sets no cap.
+//
+// Set it to what the hub allows. It matters most after a restart, when every
+// lapsed subscription is asked for again.
+func WithRateLimit(requestsPerSecond float64) SubscriberOption {
+	return rateLimitOption(requestsPerSecond)
+}
+
+type rateLimitOption float64
+
+func (o rateLimitOption) applySubscriber(c *subscriberConfig) { c.rateLimit = float64(o) }
+
+// WithStore sets where subscription state is kept. Use a backend from
+// storage/* for anything that has to outlive a process.
+//
+// A [Hub] defaults to [NewMemoryStore], which loses everything on restart.
+//
+// A [Subscriber] keeps no store by default. Given one, it saves its
+// subscriptions as they change, and [NewSubscriber] loads them again, so that
+// a restarted process still accepts content, can unsubscribe, and goes on
+// renewing. Only subscriptions whose callback sits under this subscriber's
+// callback URL are loaded, so that URL must stay the same across restarts.
+// Secrets are stored along with everything else.
+//
+// Do not give a hub and a subscriber the same store: both key records on
+// topic and callback, and would overwrite each other's. Running several
+// subscriber instances over one store is not supported, since each loads the
+// records only when it starts.
+func WithStore(s SubscriptionStore) interface {
+	SubscriberOption
+	HubOption
+} {
+	return storeOption{s}
+}
 
 type storeOption struct{ s SubscriptionStore }
 
-func (o storeOption) applyHub(c *hubConfig) { c.store = o.s }
+func (o storeOption) applyHub(c *hubConfig)               { c.store = o.s }
+func (o storeOption) applySubscriber(c *subscriberConfig) { c.store = o.s }
 
 // WithSignatureAlgorithm sets the hash a hub signs content with. The default
 // is [DefaultSignatureAlgorithm]. WebSub allows sha1 for compatibility with

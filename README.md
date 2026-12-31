@@ -161,6 +161,17 @@ store, err := websubredis.Open(ctx, "redis://localhost:6379/0")
 hub, err := websub.NewHub("https://example.com/hub", websub.WithStore(store))
 ```
 
+A subscriber takes the same option. It keeps no store by default; with one,
+its subscriptions are loaded again after a restart, so deliveries are still
+accepted and leases still renewed:
+
+```go
+sub, err := websub.NewSubscriber("https://example.com/websub/", websub.WithStore(store))
+```
+
+Keep the callback URL the same across restarts, give the subscriber a store of
+its own rather than the hub's, and run one instance per store.
+
 ## Spec conformance
 
 Every box below is a case in `tests/conformance`, run against both

@@ -50,7 +50,7 @@ func (s SubscriptionState) String() string {
 //
 // It is a snapshot, safe to copy and to hand to a [SubscriptionStore]. It is
 // not updated in place as the handshake proceeds; use [Subscriber.Await] or
-// [Subscriber.Lookup] to read current state.
+// [Subscriber.Subscriptions] to read current state.
 type Subscription struct {
 	// Topic is the canonical topic URL, as resolved by discovery. This is
 	// the self URL the publisher advertises, which is not always the URL
