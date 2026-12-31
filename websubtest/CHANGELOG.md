@@ -7,16 +7,10 @@ uses [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## v1.0.1
 
-No API or behaviour changes.
+Maintenance release. No code changes.
 
-### Security
-
-- Suggested toolchain raised from `go1.26.5` to `go1.26.12`, which carries
-  Go standard library security fixes.
-
-### Changed
-
-- Requires `github.com/Jazzmoon/websub` v1.0.3.
+- Go toolchain 1.26.12
+- Requires core v1.0.3
 
 ## v1.0.0
 

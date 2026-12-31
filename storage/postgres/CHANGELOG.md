@@ -7,34 +7,19 @@ uses [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## v1.0.1
 
-No API or behaviour changes.
+Security updates. No code changes.
 
-### Security
-
-- `github.com/klauspost/compress` 1.18.5 to 1.20.2.
-- `golang.org/x/crypto` to 0.52.0.
-- `go.opentelemetry.io/otel` to 1.47.0.
-- `github.com/moby/go-archive` to 0.3.0 and `github.com/moby/sys/user` to
-  0.4.1.
-- Suggested toolchain raised from `go1.26.5` to `go1.26.12`, which carries
-  Go standard library security fixes.
-
-Advisories fixed:
-
-- `github.com/klauspost/compress`: CVE-2026-116591, CVE-2026-63209
-- `github.com/moby/go-archive`: CVE-2026-17106
-- `github.com/moby/sys/user`: CVE-2026-61801
-- `go.opentelemetry.io/otel/trace`: CVE-2026-128085
-- `golang.org/x/crypto`: CVE-2026-39827, CVE-2026-39828, CVE-2026-39829,
+- compress 1.20.2 (CVE-2026-116591, CVE-2026-63209)
+- x/crypto 0.52.0 (CVE-2026-39827, CVE-2026-39828, CVE-2026-39829,
   CVE-2026-39830, CVE-2026-39831, CVE-2026-39832, CVE-2026-39833,
   CVE-2026-39834, CVE-2026-39835, CVE-2026-42508, CVE-2026-46595,
-  CVE-2026-46597, CVE-2026-46598
-
-### Changed
-
-- Requires `github.com/Jazzmoon/websub` v1.0.3.
-- The `go` directive is now `1.26.0` (was `1.26`), as the updated
-  dependencies require.
+  CVE-2026-46597, CVE-2026-46598)
+- otel 1.47.0 (CVE-2026-128085)
+- moby/go-archive 0.3.0 (CVE-2026-17106)
+- moby/sys/user 0.4.1 (CVE-2026-61801)
+- Go toolchain 1.26.12
+- Requires core v1.0.3
+- `go` directive is now 1.26.0
 
 ## v1.0.0
 

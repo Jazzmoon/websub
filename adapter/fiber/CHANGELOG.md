@@ -7,22 +7,12 @@ uses [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## v1.0.1
 
-No API or behaviour changes.
+Security updates. No code changes.
 
-### Security
-
-- `github.com/andybalholm/brotli` 1.2.1 to 1.2.7 (GO-2026-6888).
-- `github.com/klauspost/compress` 1.18.6 to 1.20.2.
-- Suggested toolchain raised from `go1.26.5` to `go1.26.12`, which carries
-  Go standard library security fixes.
-
-Advisories fixed:
-
-- `github.com/klauspost/compress`: CVE-2026-116591, CVE-2026-63209
-
-### Changed
-
-- Requires `github.com/Jazzmoon/websub` v1.0.3.
+- brotli 1.2.7 (GO-2026-6888)
+- compress 1.20.2 (CVE-2026-116591, CVE-2026-63209)
+- Go toolchain 1.26.12
+- Requires core v1.0.3
 
 ## v1.0.0
 
