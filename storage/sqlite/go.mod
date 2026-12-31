@@ -2,10 +2,10 @@ module github.com/Jazzmoon/websub/storage/sqlite
 
 go 1.26
 
-toolchain go1.26.5
+toolchain go1.26.12
 
 require (
-	github.com/Jazzmoon/websub v1.0.1
+	github.com/Jazzmoon/websub v1.0.3
 	github.com/Jazzmoon/websub/storage/storetest v1.0.0
 	modernc.org/sqlite v1.54.0
 )

@@ -2,7 +2,7 @@ module github.com/Jazzmoon/websub/adapter/gin
 
 go 1.26.0
 
-toolchain go1.26.5
+toolchain go1.26.12
 
 require (
 	github.com/bytedance/gopkg v0.1.3 // indirect
@@ -37,6 +37,6 @@ require (
 )
 
 require (
-	github.com/Jazzmoon/websub v1.0.1
+	github.com/Jazzmoon/websub v1.0.3
 	github.com/gin-gonic/gin v1.12.0
 )

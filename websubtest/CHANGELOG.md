@@ -5,6 +5,13 @@ documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this module
 uses [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## v1.0.1
+
+Maintenance release. No code changes.
+
+- Go toolchain 1.26.12
+- Requires core v1.0.3
+
 ## v1.0.0
 
 First release.

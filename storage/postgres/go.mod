@@ -2,10 +2,10 @@ module github.com/Jazzmoon/websub/storage/postgres
 
 go 1.26.0
 
-toolchain go1.26.5
+toolchain go1.26.12
 
 require (
-	github.com/Jazzmoon/websub v1.0.1
+	github.com/Jazzmoon/websub v1.0.3
 	github.com/Jazzmoon/websub/storage/storetest v1.0.0
 	github.com/jackc/pgx/v5 v5.10.0
 	github.com/testcontainers/testcontainers-go v0.43.0

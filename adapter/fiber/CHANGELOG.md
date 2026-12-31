@@ -5,6 +5,15 @@ documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this module
 uses [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## v1.0.1
+
+Security updates. No code changes.
+
+- brotli 1.2.7 (GO-2026-6888)
+- compress 1.20.2 (CVE-2026-116591, CVE-2026-63209)
+- Go toolchain 1.26.12
+- Requires core v1.0.3
+
 ## v1.0.0
 
 First release.

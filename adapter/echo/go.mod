@@ -2,7 +2,7 @@ module github.com/Jazzmoon/websub/adapter/echo
 
 go 1.26.0
 
-toolchain go1.26.5
+toolchain go1.26.12
 
 require (
 	github.com/labstack/gommon v0.5.0 // indirect
@@ -17,6 +17,6 @@ require (
 )
 
 require (
-	github.com/Jazzmoon/websub v1.0.1
+	github.com/Jazzmoon/websub v1.0.3
 	github.com/labstack/echo/v4 v4.16.6
 )

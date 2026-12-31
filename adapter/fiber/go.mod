@@ -2,7 +2,7 @@ module github.com/Jazzmoon/websub/adapter/fiber
 
 go 1.26
 
-toolchain go1.26.5
+toolchain go1.26.12
 
 require (
 	github.com/andybalholm/brotli v1.2.7 // indirect
@@ -17,7 +17,7 @@ require (
 )
 
 require (
-	github.com/Jazzmoon/websub v1.0.1
+	github.com/Jazzmoon/websub v1.0.3
 	github.com/gofiber/fiber/v2 v2.52.14
 	github.com/valyala/fasthttp v1.72.0
 )
