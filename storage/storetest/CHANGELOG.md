@@ -5,6 +5,12 @@ documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this module
 uses [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+- New cases: every state survives, a far-ahead `ListExpiring` lists everything
+  with an expiry, deleting one callback keeps the others, an empty store, and
+  awkward secrets.
+
 ## v1.0.1
 
 Maintenance release. No code changes.

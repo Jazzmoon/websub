@@ -1,4 +1,4 @@
-package tests
+package conformance_test
 
 import (
 	"testing"

@@ -15,7 +15,7 @@ rather than as test files, so anything can replay them.
 ## Running it
 
 ```sh
-go test ./tests -run TestConformance -v
+go test ./tests/conformance -run TestConformance -v
 ```
 
 Through a specific adapter:
@@ -172,8 +172,8 @@ target asserts two properties: it never panics, and it never accepts a
 header that was not produced from the same secret and body.
 
 ```sh
-go test ./tests -run '^$' -fuzz FuzzVerify -fuzztime 60s
+go test ./tests/signature -run '^$' -fuzz FuzzVerify -fuzztime 60s
 ```
 
 CI runs it on every pull request. If it finds a failure, commit the corpus
-entry it writes under `tests/testdata/fuzz/`.
+entry it writes under `tests/signature/testdata/fuzz/`.

@@ -1,19 +1,15 @@
-package tests
+package publisher_test
 
 import (
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"slices"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/Jazzmoon/websub"
+	"github.com/Jazzmoon/websub/tests/internal"
 )
-
-// Publisher behavior that is this package's own API rather than spec
-// conformance. The protocol cases live in internal/conformance.
 
 func TestNewPublisherValidation(t *testing.T) {
 	t.Parallel()
@@ -105,7 +101,7 @@ func TestPublishReportsFailuresWithoutSkippingHubs(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	err = pub.Publish(testContext(t), "feed", "", nil)
+	err = pub.Publish(internal.TestContext(t), "feed", "", nil)
 	if err == nil {
 		t.Fatal("Publish returned nil despite a hub failing")
 	}
@@ -125,37 +121,7 @@ func TestPublishUnreachableHub(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := pub.Publish(testContext(t), "feed", "", nil); err == nil {
+	if err := pub.Publish(internal.TestContext(t), "feed", "", nil); err == nil {
 		t.Fatal("Publish returned nil for an unreachable hub")
 	}
-}
-
-// countingHub answers with a fixed status and counts what it receives.
-type countingHub struct {
-	server *httptest.Server
-	mu     sync.Mutex
-	seen   int
-}
-
-func newCountingHub(t *testing.T, status int) *countingHub {
-	t.Helper()
-
-	h := &countingHub{}
-	h.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		io.Copy(io.Discard, r.Body)
-		h.mu.Lock()
-		h.seen++
-		h.mu.Unlock()
-		w.WriteHeader(status)
-	}))
-	t.Cleanup(h.server.Close)
-	return h
-}
-
-func (h *countingHub) URL() string { return h.server.URL }
-
-func (h *countingHub) count() int {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	return h.seen
 }

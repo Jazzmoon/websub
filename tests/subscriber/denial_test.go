@@ -1,4 +1,4 @@
-package tests
+package subscriber_test
 
 import (
 	"errors"
@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/Jazzmoon/websub"
+	"github.com/Jazzmoon/websub/tests/internal"
 )
 
 // A hub may revoke a subscription it has already verified by sending
@@ -19,15 +20,15 @@ import (
 func TestDenialRevokesActiveSubscription(t *testing.T) {
 	t.Parallel()
 
-	ctx := testContext(t)
-	hub := newTestHub(t)
-	topic := newTestTopic(t, hub.URL())
+	ctx := internal.TestContext(t)
+	hub := internal.NewTestHub(t)
+	topic := internal.NewTestTopic(t, hub.URL())
 
 	var delivered atomic.Int32
-	sub, _ := newTestSubscriber(t, func(*websub.Subscription, string, []byte) { delivered.Add(1) })
+	sub, _ := internal.NewTestSubscriber(t, func(*websub.Subscription, string, []byte) { delivered.Add(1) })
 	t.Cleanup(func() { sub.Close() })
 
-	active, err := subscribeAndAwait(ctx, sub, topic.URL())
+	active, err := internal.SubscribeAndAwait(ctx, sub, topic.URL())
 	if err != nil {
 		t.Fatalf("subscribe: %v", err)
 	}
@@ -70,12 +71,12 @@ func TestDenialRevokesActiveSubscription(t *testing.T) {
 func TestDenialStopsRenewal(t *testing.T) {
 	t.Parallel()
 
-	ctx := testContext(t)
+	ctx := internal.TestContext(t)
 	hub := newRenewingHub(t)
-	sub, _ := newTestSubscriber(t, nil, websub.WithRenewAt(0.5))
+	sub, _ := internal.NewTestSubscriber(t, nil, websub.WithRenewAt(0.5))
 	t.Cleanup(func() { sub.Close() })
 
-	active, err := subscribeAndAwait(ctx, sub, "https://example.com/feed", websub.WithHub(hub.URL()))
+	active, err := internal.SubscribeAndAwait(ctx, sub, "https://example.com/feed", websub.WithHub(hub.URL()))
 	if err != nil {
 		t.Fatalf("subscribe: %v", err)
 	}

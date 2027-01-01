@@ -1,4 +1,4 @@
-package tests
+package websubrocks_test
 
 import (
 	"io"
@@ -10,10 +10,8 @@ import (
 	"testing"
 
 	"github.com/Jazzmoon/websub"
+	"github.com/Jazzmoon/websub/tests/internal"
 )
-
-// Cases from https://websub.rocks that nothing else here covered. The numbers
-// are that suite's.
 
 // Test 201: the topic has moved, temporarily, and the new URL names itself.
 func TestRocksSubscribeToRedirectedTopic(t *testing.T) {
@@ -23,7 +21,7 @@ func TestRocksSubscribeToRedirectedTopic(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			hub := newTestHub(t)
+			hub := internal.NewTestHub(t)
 			var topic *httptest.Server
 			topic = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				moved := topic.URL + "/feed?redirect=complete"
@@ -35,9 +33,9 @@ func TestRocksSubscribeToRedirectedTopic(t *testing.T) {
 				w.Header().Add("Link", "<"+hub.URL()+`>; rel="hub"`)
 			}))
 			t.Cleanup(topic.Close)
-			sub, _ := newTestSubscriber(t, nil)
+			sub, _ := internal.NewTestSubscriber(t, nil)
 
-			active, err := subscribeAndAwait(testContext(t), sub, topic.URL+"/feed")
+			active, err := internal.SubscribeAndAwait(internal.TestContext(t), sub, topic.URL+"/feed")
 			if err != nil {
 				t.Fatalf("subscribe: %v", err)
 			}
@@ -57,18 +55,18 @@ func TestRocksSubscribeThroughRedirectedHub(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			real := newTestHub(t)
+			real := internal.NewTestHub(t)
 			moved := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				http.Redirect(w, r, real.URL(), status)
 			}))
 			t.Cleanup(moved.Close)
-			sub, _ := newTestSubscriber(t, nil)
+			sub, _ := internal.NewTestSubscriber(t, nil)
 
-			_, err := subscribeAndAwait(testContext(t), sub, "https://example.com/feed", websub.WithHub(moved.URL))
+			_, err := internal.SubscribeAndAwait(internal.TestContext(t), sub, "https://example.com/feed", websub.WithHub(moved.URL))
 			if err != nil {
 				t.Fatalf("subscribe: %v", err)
 			}
-			if got := real.lastForm().Get("hub.topic"); got != "https://example.com/feed" {
+			if got := real.LastForm().Get("hub.topic"); got != "https://example.com/feed" {
 				t.Errorf("hub.topic at the new hub = %q", got)
 			}
 		})
@@ -88,7 +86,7 @@ func TestRocksHeaderLinksBeatFeedLinks(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	d, err := websub.Discover(testContext(t), server.URL)
+	d, err := websub.Discover(internal.TestContext(t), server.URL)
 	if err != nil {
 		t.Fatalf("Discover: %v", err)
 	}
@@ -102,7 +100,7 @@ func TestRocksHeaderLinksBeatFeedLinks(t *testing.T) {
 func TestRocksHubRequests(t *testing.T) {
 	t.Parallel()
 
-	ctx := testContext(t)
+	ctx := internal.TestContext(t)
 	topic := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		io.WriteString(w, `{"items":[]}`)
@@ -144,12 +142,12 @@ func TestRocksHubRequests(t *testing.T) {
 	}
 	post(url.Values{"hub.mode": {"subscribe"}, "hub.topic": {topic.URL}, "hub.callback": {callback.URL},
 		"foo": {"bar"}, "hub.foo": {"hub.bar"}})
-	waitFor(t, "the subscription", func() bool {
+	internal.WaitFor(t, "the subscription", func() bool {
 		subs, err := hub.Subscriptions(ctx, topic.URL)
 		return err == nil && len(subs) == 1
 	})
 	post(url.Values{"hub.mode": {"publish"}, "hub.topic": {topic.URL}})
-	waitFor(t, "a delivery", func() bool {
+	internal.WaitFor(t, "a delivery", func() bool {
 		mu.Lock()
 		defer mu.Unlock()
 		return body != ""

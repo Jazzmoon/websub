@@ -20,6 +20,7 @@ import (
 	"errors"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -52,6 +53,11 @@ func Run(t *testing.T, newStore NewStore) {
 		"list expiring":                     testListExpiring,
 		"awkward URLs are keys too":         testAwkwardURLs,
 		"concurrent access":                 testConcurrent,
+		"every state survives":              testStates,
+		"everything with an expiry is listed by a distant ListExpiring": testListAll,
+		"delete leaves the topic's others":                              testDeleteOne,
+		"empty store":                                                   testEmpty,
+		"unicode and long secrets":                                      testSecrets,
 	}
 
 	for name, run := range cases {
@@ -441,4 +447,104 @@ func testConcurrent(t *testing.T, newStore NewStore) {
 		}()
 	}
 	wg.Wait()
+}
+
+// A subscriber saves requests still in progress, so a backend has to keep
+// whichever state it is given.
+func testStates(t *testing.T, newStore NewStore) {
+	store, c := newStore(t), ctx(t)
+	states := []websub.SubscriptionState{
+		websub.StatePending, websub.StateActive, websub.StateDenied,
+		websub.StateExpired, websub.StateUnsubscribed,
+	}
+	for _, state := range states {
+		want := sub("https://example.com/feed", "https://sub.example.com/cb/"+state.String())
+		want.State = state
+		if err := store.Save(c, want); err != nil {
+			t.Fatalf("Save %v: %v", state, err)
+		}
+		got, err := store.Get(c, want.Topic, want.Callback)
+		if err != nil {
+			t.Fatalf("Get %v: %v", state, err)
+		}
+		if got.State != state {
+			t.Errorf("state = %v, want %v", got.State, state)
+		}
+	}
+}
+
+// A subscriber loads everything it saved with one ListExpiring a century
+// ahead, whatever state the records are in and whether or not they lapsed.
+func testListAll(t *testing.T, newStore NewStore) {
+	store, c := newStore(t), ctx(t)
+	for i, expires := range []time.Duration{-24 * time.Hour, time.Hour, 30 * 24 * time.Hour} {
+		s := sub("https://example.com/feed/"+strconv.Itoa(i), "https://sub.example.com/cb/"+strconv.Itoa(i))
+		s.State = websub.SubscriptionState(i)
+		s.ExpiresAt = time.Now().Add(expires)
+		if err := store.Save(c, s); err != nil {
+			t.Fatal(err)
+		}
+	}
+	all, err := store.ListExpiring(c, time.Now().AddDate(100, 0, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(all) != 3 {
+		t.Errorf("listed %d records, want 3", len(all))
+	}
+}
+
+func testDeleteOne(t *testing.T, newStore NewStore) {
+	store, c := newStore(t), ctx(t)
+	const topic = "https://example.com/feed"
+	for _, id := range []string{"a", "b"} {
+		if err := store.Save(c, sub(topic, "https://sub.example.com/cb/"+id)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := store.Delete(c, topic, "https://sub.example.com/cb/a"); err != nil {
+		t.Fatal(err)
+	}
+	left, err := store.ListByTopic(c, topic)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(left) != 1 || left[0].Callback != "https://sub.example.com/cb/b" {
+		t.Errorf("left %+v, want only b", left)
+	}
+	topics, err := store.Topics(c)
+	if err != nil || len(topics) != 1 {
+		t.Errorf("Topics = %v, %v; want the one topic", topics, err)
+	}
+}
+
+func testEmpty(t *testing.T, newStore NewStore) {
+	store, c := newStore(t), ctx(t)
+	if got, err := store.ListByTopic(c, "https://example.com/nothing"); err != nil || len(got) != 0 {
+		t.Errorf("ListByTopic = %v, %v", got, err)
+	}
+	if got, err := store.Topics(c); err != nil || len(got) != 0 {
+		t.Errorf("Topics = %v, %v", got, err)
+	}
+	if got, err := store.ListExpiring(c, time.Now().AddDate(100, 0, 0)); err != nil || len(got) != 0 {
+		t.Errorf("ListExpiring = %v, %v", got, err)
+	}
+}
+
+func testSecrets(t *testing.T, newStore NewStore) {
+	store, c := newStore(t), ctx(t)
+	for i, secret := range []string{"", "p\u00e4ssw\u00f6rd \u9375", "quote ' \" \\ %s ;--", strings.Repeat("x", websub.MaxSecretLength)} {
+		want := sub("https://example.com/feed", "https://sub.example.com/cb/"+strconv.Itoa(i))
+		want.Secret = secret
+		if err := store.Save(c, want); err != nil {
+			t.Fatalf("Save: %v", err)
+		}
+		got, err := store.Get(c, want.Topic, want.Callback)
+		if err != nil {
+			t.Fatalf("Get: %v", err)
+		}
+		if got.Secret != secret {
+			t.Errorf("secret = %q, want %q", got.Secret, secret)
+		}
+	}
 }

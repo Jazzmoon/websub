@@ -1,4 +1,4 @@
-package tests
+package discovery_test
 
 import (
 	"errors"
@@ -7,28 +7,8 @@ import (
 	"testing"
 
 	"github.com/Jazzmoon/websub"
+	"github.com/Jazzmoon/websub/tests/internal"
 )
-
-// Discovery from the document body, used when the topic advertises through
-// markup rather than HTTP headers.
-
-// serveDoc returns a server that answers with the given content type and
-// body and no Link headers.
-func serveDoc(t *testing.T, contentType, body string) *httptest.Server {
-	t.Helper()
-
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if contentType != "" {
-			w.Header().Set("Content-Type", contentType)
-		} else {
-			// Stop net/http sniffing a type back in.
-			w.Header()["Content-Type"] = nil
-		}
-		w.Write([]byte(body))
-	}))
-	t.Cleanup(server.Close)
-	return server
-}
 
 func TestDiscoverAtom(t *testing.T) {
 	t.Parallel()
@@ -43,7 +23,7 @@ func TestDiscoverAtom(t *testing.T) {
 </feed>`
 
 	server := serveDoc(t, "application/atom+xml", doc)
-	d, err := websub.Discover(testContext(t), server.URL)
+	d, err := websub.Discover(internal.TestContext(t), server.URL)
 	if err != nil {
 		t.Fatalf("Discover: %v", err)
 	}
@@ -69,7 +49,7 @@ func TestDiscoverRSSWithAtomLink(t *testing.T) {
 </rss>`
 
 	server := serveDoc(t, "application/rss+xml", doc)
-	d, err := websub.Discover(testContext(t), server.URL)
+	d, err := websub.Discover(internal.TestContext(t), server.URL)
 	if err != nil {
 		t.Fatalf("Discover: %v", err)
 	}
@@ -101,7 +81,7 @@ func TestDiscoverHTML(t *testing.T) {
 </html>`
 
 	server := serveDoc(t, "text/html; charset=utf-8", doc)
-	d, err := websub.Discover(testContext(t), server.URL)
+	d, err := websub.Discover(internal.TestContext(t), server.URL)
 	if err != nil {
 		t.Fatalf("Discover: %v", err)
 	}
@@ -123,7 +103,7 @@ func TestDiscoverHTMLAnchor(t *testing.T) {
 	doc := `<html><body><a rel="hub" href="https://hub.example.com/">hub</a></body></html>`
 
 	server := serveDoc(t, "text/html", doc)
-	d, err := websub.Discover(testContext(t), server.URL)
+	d, err := websub.Discover(internal.TestContext(t), server.URL)
 	if err != nil {
 		t.Fatalf("Discover: %v", err)
 	}
@@ -138,7 +118,7 @@ func TestDiscoverHTMLEntitiesInHref(t *testing.T) {
 	doc := `<html><head><link rel="hub" href="https://hub.example.com/?a=1&amp;b=2"></head></html>`
 
 	server := serveDoc(t, "text/html", doc)
-	d, err := websub.Discover(testContext(t), server.URL)
+	d, err := websub.Discover(internal.TestContext(t), server.URL)
 	if err != nil {
 		t.Fatalf("Discover: %v", err)
 	}
@@ -161,7 +141,7 @@ func TestDiscoverHeadersBeatDocument(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	d, err := websub.Discover(testContext(t), server.URL)
+	d, err := websub.Discover(internal.TestContext(t), server.URL)
 	if err != nil {
 		t.Fatalf("Discover: %v", err)
 	}
@@ -188,7 +168,7 @@ func TestDiscoverHeaderSelfWithDocumentHub(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	d, err := websub.Discover(testContext(t), server.URL)
+	d, err := websub.Discover(internal.TestContext(t), server.URL)
 	if err != nil {
 		t.Fatalf("Discover: %v", err)
 	}
@@ -210,7 +190,7 @@ func TestDiscoverSniffsUnknownContentType(t *testing.T) {
 	for name, doc := range cases {
 		t.Run(name, func(t *testing.T) {
 			server := serveDoc(t, "application/octet-stream", doc)
-			d, err := websub.Discover(testContext(t), server.URL)
+			d, err := websub.Discover(internal.TestContext(t), server.URL)
 			if err != nil {
 				t.Fatalf("Discover: %v", err)
 			}
@@ -229,14 +209,14 @@ func TestDiscoverPuSH04SkipsUndeclaredDocuments(t *testing.T) {
 	doc := `<html><head><link rel="hub" href="https://hub.example.com/"></head></html>`
 	server := serveDoc(t, "application/octet-stream", doc)
 
-	sub, _ := newTestSubscriber(t, nil, websub.WithMode(websub.ModePuSH04))
-	if _, err := sub.Discover(testContext(t), server.URL); !errors.Is(err, websub.ErrDiscoveryFailed) {
+	sub, _ := internal.NewTestSubscriber(t, nil, websub.WithMode(websub.ModePuSH04))
+	if _, err := sub.Discover(internal.TestContext(t), server.URL); !errors.Is(err, websub.ErrDiscoveryFailed) {
 		t.Fatalf("err = %v, want ErrDiscoveryFailed", err)
 	}
 
 	// The same document with a declared media type is still parsed.
 	declared := serveDoc(t, "text/html", doc)
-	d, err := sub.Discover(testContext(t), declared.URL)
+	d, err := sub.Discover(internal.TestContext(t), declared.URL)
 	if err != nil {
 		t.Fatalf("Discover with a declared type: %v", err)
 	}
@@ -263,7 +243,7 @@ func TestDiscoverMalformedDocuments(t *testing.T) {
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			server := serveDoc(t, tc.contentType, tc.body)
-			if _, err := websub.Discover(testContext(t), server.URL); !errors.Is(err, websub.ErrDiscoveryFailed) {
+			if _, err := websub.Discover(internal.TestContext(t), server.URL); !errors.Is(err, websub.ErrDiscoveryFailed) {
 				t.Errorf("err = %v, want ErrDiscoveryFailed", err)
 			}
 		})
@@ -289,7 +269,7 @@ func TestDiscoverOversizedDocumentIsTruncated(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	if _, err := websub.Discover(testContext(t), server.URL); !errors.Is(err, websub.ErrDiscoveryFailed) {
+	if _, err := websub.Discover(internal.TestContext(t), server.URL); !errors.Is(err, websub.ErrDiscoveryFailed) {
 		t.Errorf("err = %v, want ErrDiscoveryFailed", err)
 	}
 }
@@ -297,7 +277,7 @@ func TestDiscoverOversizedDocumentIsTruncated(t *testing.T) {
 func TestSubscribeUsesDocumentSelfAsTopic(t *testing.T) {
 	t.Parallel()
 
-	hub := newTestHub(t)
+	hub := internal.NewTestHub(t)
 
 	// The subscription must be sent for the self URL, which is not the URL
 	// discovery started from.
@@ -311,15 +291,15 @@ func TestSubscribeUsesDocumentSelfAsTopic(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	sub, _ := newTestSubscriber(t, nil)
-	active, err := subscribeAndAwait(testContext(t), sub, server.URL+"/alias")
+	sub, _ := internal.NewTestSubscriber(t, nil)
+	active, err := internal.SubscribeAndAwait(internal.TestContext(t), sub, server.URL+"/alias")
 	if err != nil {
 		t.Fatalf("subscribe: %v", err)
 	}
 	if want := server.URL + "/canonical"; active.Topic != want {
 		t.Errorf("topic = %q, want %q", active.Topic, want)
 	}
-	if got := hub.lastForm().Get("hub.topic"); got != server.URL+"/canonical" {
+	if got := hub.LastForm().Get("hub.topic"); got != server.URL+"/canonical" {
 		t.Errorf("hub.topic = %q, want the self URL", got)
 	}
 }

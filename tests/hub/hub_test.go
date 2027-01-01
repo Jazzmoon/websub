@@ -1,7 +1,6 @@
-package tests
+package hub_test
 
 import (
-	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -11,39 +10,8 @@ import (
 	"time"
 
 	"github.com/Jazzmoon/websub"
+	"github.com/Jazzmoon/websub/tests/internal"
 )
-
-// Hub behavior that is this package's own API rather than spec conformance:
-// construction, validators, sniffers, hooks, retry policy, and the three
-// roles wired together. The protocol cases live in tests/conformance.
-
-// newTestServerHub returns a Hub mounted on its own server, told its own
-// URL, with retries off so failures surface immediately.
-func newTestServerHub(t *testing.T, opts ...websub.HubOption) *websub.Hub {
-	t.Helper()
-
-	// The hub has to be told its own URL, so the listener is opened first
-	// and the handler attached before the server starts serving.
-	server := httptest.NewUnstartedServer(nil)
-	t.Cleanup(server.Close)
-
-	opts = append([]websub.HubOption{websub.WithDeliveryRetry(1, 0)}, opts...)
-	hub, err := websub.NewHub("http://"+server.Listener.Addr().String(), opts...)
-	if err != nil {
-		t.Fatalf("NewHub: %v", err)
-	}
-	server.Config.Handler = hub
-	server.Start()
-
-	t.Cleanup(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		if err := hub.Shutdown(ctx); err != nil {
-			t.Errorf("Shutdown: %v", err)
-		}
-	})
-	return hub
-}
 
 func TestNewHubValidation(t *testing.T) {
 	t.Parallel()
@@ -85,12 +53,12 @@ func TestEndToEnd(t *testing.T) {
 	})))
 
 	notified := make(chan notification, 1)
-	sub, _ := newTestSubscriber(t, func(s *websub.Subscription, contentType string, body []byte) {
+	sub, _ := internal.NewTestSubscriber(t, func(s *websub.Subscription, contentType string, body []byte) {
 		notified <- notification{s.Topic, contentType, string(body)}
 	})
 
-	ctx := testContext(t)
-	active, err := subscribeAndAwait(ctx, sub, content.URL+"/feed", websub.WithSecret("shared-secret"))
+	ctx := internal.TestContext(t)
+	active, err := internal.SubscribeAndAwait(ctx, sub, content.URL+"/feed", websub.WithSecret("shared-secret"))
 	if err != nil {
 		t.Fatalf("subscribe: %v", err)
 	}
@@ -166,10 +134,10 @@ func TestHubValidatorDeniesEndToEnd(t *testing.T) {
 			"this hub only serves allowed.example.com"
 	})
 
-	topic := newTestTopic(t, hub.URL())
-	sub, _ := newTestSubscriber(t, nil)
+	topic := internal.NewTestTopic(t, hub.URL())
+	sub, _ := internal.NewTestSubscriber(t, nil)
 
-	ctx := testContext(t)
+	ctx := internal.TestContext(t)
 	pending, err := sub.Subscribe(ctx, topic.URL())
 	if err != nil {
 		t.Fatalf("Subscribe: %v", err)
@@ -217,10 +185,10 @@ func TestHubValidatorsRunInOrder(t *testing.T) {
 		return true, ""
 	})
 
-	topic := newTestTopic(t, hub.URL())
-	sub, _ := newTestSubscriber(t, nil)
+	topic := internal.NewTestTopic(t, hub.URL())
+	sub, _ := internal.NewTestSubscriber(t, nil)
 
-	ctx := testContext(t)
+	ctx := internal.TestContext(t)
 	pending, err := sub.Subscribe(ctx, topic.URL())
 	if err != nil {
 		t.Fatalf("Subscribe: %v", err)
@@ -243,10 +211,10 @@ func TestHubDefaultDenialReason(t *testing.T) {
 	hub := newTestServerHub(t)
 	hub.AddValidator(func(sub *websub.HubSubscription) (bool, string) { return false, "" })
 
-	topic := newTestTopic(t, hub.URL())
-	sub, _ := newTestSubscriber(t, nil)
+	topic := internal.NewTestTopic(t, hub.URL())
+	sub, _ := internal.NewTestSubscriber(t, nil)
 
-	ctx := testContext(t)
+	ctx := internal.TestContext(t)
 	pending, err := sub.Subscribe(ctx, topic.URL())
 	if err != nil {
 		t.Fatalf("Subscribe: %v", err)
@@ -280,7 +248,7 @@ func TestHubSniffer(t *testing.T) {
 		specific <- sniffed{topic, contentType, string(body)}
 	})
 
-	ctx := testContext(t)
+	ctx := internal.TestContext(t)
 	if err := hub.Publish(ctx, "https://example.com/wanted", "text/plain", []byte("watched")); err != nil {
 		t.Fatalf("Publish: %v", err)
 	}
@@ -317,7 +285,7 @@ func TestHubRetriesDelivery(t *testing.T) {
 	}))
 	t.Cleanup(broken.Close)
 
-	ctx := testContext(t)
+	ctx := internal.TestContext(t)
 	topic := "https://example.com/feed"
 	err := store.Save(ctx, websub.Subscription{
 		Topic:    topic,
@@ -361,7 +329,7 @@ func TestHubStopsRetryingOnSuccess(t *testing.T) {
 	}))
 	t.Cleanup(flaky.Close)
 
-	ctx := testContext(t)
+	ctx := internal.TestContext(t)
 	topic := "https://example.com/feed"
 	err := store.Save(ctx, websub.Subscription{
 		Topic:    topic,
@@ -405,11 +373,11 @@ func TestHubHooks(t *testing.T) {
 	}
 
 	hub := newTestServerHub(t, websub.WithHooks(hooks))
-	topic := newTestTopic(t, hub.URL())
-	sub, _ := newTestSubscriber(t, nil)
+	topic := internal.NewTestTopic(t, hub.URL())
+	sub, _ := internal.NewTestSubscriber(t, nil)
 
-	ctx := testContext(t)
-	active, err := subscribeAndAwait(ctx, sub, topic.URL())
+	ctx := internal.TestContext(t)
+	active, err := internal.SubscribeAndAwait(ctx, sub, topic.URL())
 	if err != nil {
 		t.Fatalf("subscribe: %v", err)
 	}
@@ -456,11 +424,11 @@ func TestHubPartialHooksDoNotPanic(t *testing.T) {
 		OnPublish: func(topic string) { mu.Lock(); seen++; mu.Unlock() },
 	}))
 
-	topic := newTestTopic(t, hub.URL())
-	sub, _ := newTestSubscriber(t, nil)
+	topic := internal.NewTestTopic(t, hub.URL())
+	sub, _ := internal.NewTestSubscriber(t, nil)
 
-	ctx := testContext(t)
-	if _, err := subscribeAndAwait(ctx, sub, topic.URL()); err != nil {
+	ctx := internal.TestContext(t)
+	if _, err := internal.SubscribeAndAwait(ctx, sub, topic.URL()); err != nil {
 		t.Fatalf("subscribe: %v", err)
 	}
 	if err := hub.Publish(ctx, topic.URL(), "text/plain", []byte("payload")); err != nil {
@@ -493,7 +461,7 @@ func TestHubPublishUnreachableTopic(t *testing.T) {
 
 	hub := newTestServerHub(t)
 	// An empty body makes the hub fetch the topic, which does not exist.
-	if err := hub.Publish(testContext(t), "http://127.0.0.1:1/feed", "", nil); err == nil {
+	if err := hub.Publish(internal.TestContext(t), "http://127.0.0.1:1/feed", "", nil); err == nil {
 		t.Fatal("Publish returned nil for an unreachable topic")
 	}
 }

@@ -148,4 +148,4 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.work
-      - run: go test ./tests -run '^$' -fuzz FuzzVerify -fuzztime 60s
+      - run: go test ./tests/signature -run '^$' -fuzz FuzzVerify -fuzztime 60s

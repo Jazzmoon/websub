@@ -1,4 +1,4 @@
-package tests
+package store_test
 
 import (
 	"errors"
@@ -8,17 +8,14 @@ import (
 	"time"
 
 	"github.com/Jazzmoon/websub"
+	"github.com/Jazzmoon/websub/tests/internal"
 )
-
-// These cases become the shared storage/storetest suite once a second
-// backend exists. Until then they hold the in-memory store to the contract
-// every other backend will have to meet.
 
 func TestMemoryStoreSaveGet(t *testing.T) {
 	t.Parallel()
 
 	store := websub.NewMemoryStore()
-	ctx := testContext(t)
+	ctx := internal.TestContext(t)
 	sub := websub.Subscription{
 		Topic:    "https://example.com/feed",
 		Hub:      "https://hub.example.com/",
@@ -43,7 +40,7 @@ func TestMemoryStoreGetMissing(t *testing.T) {
 	t.Parallel()
 
 	store := websub.NewMemoryStore()
-	_, err := store.Get(testContext(t), "https://example.com/feed", "https://sub.example.com/cb/1")
+	_, err := store.Get(internal.TestContext(t), "https://example.com/feed", "https://sub.example.com/cb/1")
 	if !errors.Is(err, websub.ErrUnknownSubscription) {
 		t.Fatalf("err = %v, want ErrUnknownSubscription", err)
 	}
@@ -53,7 +50,7 @@ func TestMemoryStoreSaveReplaces(t *testing.T) {
 	t.Parallel()
 
 	store := websub.NewMemoryStore()
-	ctx := testContext(t)
+	ctx := internal.TestContext(t)
 	sub := websub.Subscription{
 		Topic:    "https://example.com/feed",
 		Callback: "https://sub.example.com/cb/1",
@@ -86,7 +83,7 @@ func TestMemoryStoreListByTopic(t *testing.T) {
 	t.Parallel()
 
 	store := websub.NewMemoryStore()
-	ctx := testContext(t)
+	ctx := internal.TestContext(t)
 	for i := range 3 {
 		err := store.Save(ctx, websub.Subscription{
 			Topic:    "https://example.com/feed",
@@ -121,7 +118,7 @@ func TestMemoryStoreDelete(t *testing.T) {
 	t.Parallel()
 
 	store := websub.NewMemoryStore()
-	ctx := testContext(t)
+	ctx := internal.TestContext(t)
 	sub := websub.Subscription{Topic: "https://example.com/feed", Callback: "https://sub.example.com/cb/1"}
 	if err := store.Save(ctx, sub); err != nil {
 		t.Fatal(err)
@@ -146,7 +143,7 @@ func TestMemoryStoreListExpiring(t *testing.T) {
 	t.Parallel()
 
 	store := websub.NewMemoryStore()
-	ctx := testContext(t)
+	ctx := internal.TestContext(t)
 	now := time.Now()
 
 	subs := map[string]time.Time{
@@ -184,7 +181,7 @@ func TestMemoryStoreConcurrentAccess(t *testing.T) {
 	t.Parallel()
 
 	store := websub.NewMemoryStore()
-	ctx := testContext(t)
+	ctx := internal.TestContext(t)
 
 	var wg sync.WaitGroup
 	for i := range 16 {

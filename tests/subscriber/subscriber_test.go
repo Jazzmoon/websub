@@ -1,4 +1,4 @@
-package tests
+package subscriber_test
 
 import (
 	"errors"
@@ -7,20 +7,18 @@ import (
 	"testing"
 
 	"github.com/Jazzmoon/websub"
+	"github.com/Jazzmoon/websub/tests/internal"
 )
-
-// Subscriber behavior that is this package's own API rather than spec
-// conformance. The protocol cases live in internal/conformance.
 
 func TestSubscribeReturnsBeforeVerification(t *testing.T) {
 	t.Parallel()
 
-	hub := newTestHub(t)
-	hub.holdVerification = true
-	topic := newTestTopic(t, hub.URL())
-	sub, _ := newTestSubscriber(t, nil)
+	hub := internal.NewTestHub(t)
+	hub.HoldVerification = true
+	topic := internal.NewTestTopic(t, hub.URL())
+	sub, _ := internal.NewTestSubscriber(t, nil)
 
-	pending, err := sub.Subscribe(testContext(t), topic.URL())
+	pending, err := sub.Subscribe(internal.TestContext(t), topic.URL())
 	if err != nil {
 		t.Fatalf("Subscribe: %v", err)
 	}
@@ -32,13 +30,13 @@ func TestSubscribeReturnsBeforeVerification(t *testing.T) {
 func TestSubscribeWithKnownHubSkipsDiscovery(t *testing.T) {
 	t.Parallel()
 
-	hub := newTestHub(t)
-	sub, _ := newTestSubscriber(t, nil)
+	hub := internal.NewTestHub(t)
+	sub, _ := internal.NewTestSubscriber(t, nil)
 
 	// No topic server exists, so this can only succeed if discovery is
 	// skipped entirely.
-	ctx := testContext(t)
-	active, err := subscribeAndAwait(ctx, sub, "https://example.com/feed", websub.WithHub(hub.URL()))
+	ctx := internal.TestContext(t)
+	active, err := internal.SubscribeAndAwait(ctx, sub, "https://example.com/feed", websub.WithHub(hub.URL()))
 	if err != nil {
 		t.Fatalf("subscribe: %v", err)
 	}
@@ -53,11 +51,11 @@ func TestSubscribeWithKnownHubSkipsDiscovery(t *testing.T) {
 func TestSubscribeWithExplicitTopic(t *testing.T) {
 	t.Parallel()
 
-	hub := newTestHub(t)
-	sub, _ := newTestSubscriber(t, nil)
+	hub := internal.NewTestHub(t)
+	sub, _ := internal.NewTestSubscriber(t, nil)
 
-	ctx := testContext(t)
-	active, err := subscribeAndAwait(ctx, sub, "https://example.com/alias",
+	ctx := internal.TestContext(t)
+	active, err := internal.SubscribeAndAwait(ctx, sub, "https://example.com/alias",
 		websub.WithHub(hub.URL()), websub.WithTopic("https://example.com/canonical"))
 	if err != nil {
 		t.Fatalf("subscribe: %v", err)
@@ -70,8 +68,8 @@ func TestSubscribeWithExplicitTopic(t *testing.T) {
 func TestUnsubscribeUnknownSubscription(t *testing.T) {
 	t.Parallel()
 
-	sub, callback := newTestSubscriber(t, nil)
-	err := sub.Unsubscribe(testContext(t), &websub.Subscription{Callback: callback + "nope"})
+	sub, callback := internal.NewTestSubscriber(t, nil)
+	err := sub.Unsubscribe(internal.TestContext(t), &websub.Subscription{Callback: callback + "nope"})
 	if !errors.Is(err, websub.ErrUnknownSubscription) {
 		t.Fatalf("err = %v, want ErrUnknownSubscription", err)
 	}
@@ -80,8 +78,8 @@ func TestUnsubscribeUnknownSubscription(t *testing.T) {
 func TestAwaitUnknownSubscription(t *testing.T) {
 	t.Parallel()
 
-	sub, callback := newTestSubscriber(t, nil)
-	_, err := sub.Await(testContext(t), &websub.Subscription{Callback: callback + "nope"})
+	sub, callback := internal.NewTestSubscriber(t, nil)
+	_, err := sub.Await(internal.TestContext(t), &websub.Subscription{Callback: callback + "nope"})
 	if !errors.Is(err, websub.ErrUnknownSubscription) {
 		t.Fatalf("err = %v, want ErrUnknownSubscription", err)
 	}
@@ -90,12 +88,12 @@ func TestAwaitUnknownSubscription(t *testing.T) {
 func TestSubscribeHubRejects(t *testing.T) {
 	t.Parallel()
 
-	hub := newTestHub(t)
-	hub.reject = http.StatusForbidden
-	topic := newTestTopic(t, hub.URL())
-	sub, _ := newTestSubscriber(t, nil)
+	hub := internal.NewTestHub(t)
+	hub.Reject = http.StatusForbidden
+	topic := internal.NewTestTopic(t, hub.URL())
+	sub, _ := internal.NewTestSubscriber(t, nil)
 
-	_, err := sub.Subscribe(testContext(t), topic.URL())
+	_, err := sub.Subscribe(internal.TestContext(t), topic.URL())
 	if !errors.Is(err, websub.ErrSubscriptionDenied) {
 		t.Fatalf("err = %v, want ErrSubscriptionDenied", err)
 	}
@@ -114,8 +112,8 @@ func TestSubscribeDiscoveryFailure(t *testing.T) {
 	}))
 	t.Cleanup(topic.Close)
 
-	sub, _ := newTestSubscriber(t, nil)
-	_, err := sub.Subscribe(testContext(t), topic.URL)
+	sub, _ := internal.NewTestSubscriber(t, nil)
+	_, err := sub.Subscribe(internal.TestContext(t), topic.URL)
 	if !errors.Is(err, websub.ErrDiscoveryFailed) {
 		t.Fatalf("err = %v, want ErrDiscoveryFailed", err)
 	}
@@ -134,12 +132,12 @@ func TestNewSubscriberRejectsRelativeCallback(t *testing.T) {
 func TestSubscriptionsAndForget(t *testing.T) {
 	t.Parallel()
 
-	hub := newTestHub(t)
-	topic := newTestTopic(t, hub.URL())
-	sub, _ := newTestSubscriber(t, nil)
+	hub := internal.NewTestHub(t)
+	topic := internal.NewTestTopic(t, hub.URL())
+	sub, _ := internal.NewTestSubscriber(t, nil)
 
-	ctx := testContext(t)
-	active, err := subscribeAndAwait(ctx, sub, topic.URL())
+	ctx := internal.TestContext(t)
+	active, err := internal.SubscribeAndAwait(ctx, sub, topic.URL())
 	if err != nil {
 		t.Fatalf("subscribe: %v", err)
 	}

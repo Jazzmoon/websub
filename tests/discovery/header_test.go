@@ -1,4 +1,4 @@
-package tests
+package discovery_test
 
 import (
 	"errors"
@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/Jazzmoon/websub"
+	"github.com/Jazzmoon/websub/tests/internal"
 )
 
 func TestParseLinkHeader(t *testing.T) {
@@ -129,7 +130,7 @@ func TestDiscoverLinkHeaders(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	d, err := websub.Discover(testContext(t), server.URL)
+	d, err := websub.Discover(internal.TestContext(t), server.URL)
 	if err != nil {
 		t.Fatalf("Discover: %v", err)
 	}
@@ -155,7 +156,7 @@ func TestDiscoverFallsBackToRequestURLAsTopic(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	d, err := websub.Discover(testContext(t), server.URL+"/feed")
+	d, err := websub.Discover(internal.TestContext(t), server.URL+"/feed")
 	if err != nil {
 		t.Fatalf("Discover: %v", err)
 	}
@@ -178,7 +179,7 @@ func TestDiscoverResolvesAgainstFinalURLAfterRedirect(t *testing.T) {
 		w.Header().Add("Link", `<../hub>; rel="hub"`)
 	})
 
-	d, err := websub.Discover(testContext(t), server.URL+"/old")
+	d, err := websub.Discover(internal.TestContext(t), server.URL+"/old")
 	if err != nil {
 		t.Fatalf("Discover: %v", err)
 	}
@@ -198,7 +199,7 @@ func TestDiscoverNoHub(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	if _, err := websub.Discover(testContext(t), server.URL); !errors.Is(err, websub.ErrDiscoveryFailed) {
+	if _, err := websub.Discover(internal.TestContext(t), server.URL); !errors.Is(err, websub.ErrDiscoveryFailed) {
 		t.Fatalf("err = %v, want ErrDiscoveryFailed", err)
 	}
 }
@@ -211,7 +212,7 @@ func TestDiscoverErrorStatus(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	if _, err := websub.Discover(testContext(t), server.URL); !errors.Is(err, websub.ErrDiscoveryFailed) {
+	if _, err := websub.Discover(internal.TestContext(t), server.URL); !errors.Is(err, websub.ErrDiscoveryFailed) {
 		t.Fatalf("err = %v, want ErrDiscoveryFailed", err)
 	}
 }
@@ -219,10 +220,10 @@ func TestDiscoverErrorStatus(t *testing.T) {
 func TestDiscoverUnreachable(t *testing.T) {
 	t.Parallel()
 
-	if _, err := websub.Discover(testContext(t), "http://127.0.0.1:1/nothing"); !errors.Is(err, websub.ErrDiscoveryFailed) {
+	if _, err := websub.Discover(internal.TestContext(t), "http://127.0.0.1:1/nothing"); !errors.Is(err, websub.ErrDiscoveryFailed) {
 		t.Fatalf("err = %v, want ErrDiscoveryFailed", err)
 	}
-	if _, err := websub.Discover(testContext(t), "://not a url"); !errors.Is(err, websub.ErrDiscoveryFailed) {
+	if _, err := websub.Discover(internal.TestContext(t), "://not a url"); !errors.Is(err, websub.ErrDiscoveryFailed) {
 		t.Fatalf("err = %v, want ErrDiscoveryFailed", err)
 	}
 }

@@ -16,6 +16,8 @@ This is a multi-module repo tied together with `go.work`:
 ```
 (repo root)      github.com/Jazzmoon/websub                  the protocol implementation, no third party deps
 tests/                                                       black box test suite for the root module
+tests/<area>/                                                hub, subscriber, discovery, and so on, one package each
+tests/internal/                                              fakes shared between them
 tests/conformance/                                           the spec suite, importable by adapters and third parties
 adapter/gin      github.com/Jazzmoon/websub/adapter/gin
 adapter/echo     github.com/Jazzmoon/websub/adapter/echo
@@ -83,7 +85,7 @@ pointing at a gap in the public API.
 Coverage numbers need `-coverpkg` because of the split:
 
 ```sh
-go test ./tests -race -coverpkg=./... -coverprofile=coverage.out
+go test ./tests/... -race -coverpkg=./... -coverprofile=coverage.out
 go tool cover -func=coverage.out
 ```
 
@@ -91,11 +93,11 @@ Signature verification has a fuzz target. Run it when you touch anything in
 that path:
 
 ```sh
-go test ./tests -run '^$' -fuzz FuzzVerify -fuzztime 60s
+go test ./tests/signature -run '^$' -fuzz FuzzVerify -fuzztime 60s
 ```
 
 If it finds a failure, commit the corpus entry it writes under
-`tests/testdata/fuzz/`.
+`tests/signature/testdata/fuzz/`.
 
 ## Before opening a PR
 
